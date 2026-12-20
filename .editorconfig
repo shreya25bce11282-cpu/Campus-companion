@@ -1,0 +1,23 @@
+# Top-most EditorConfig file: stops editors from searching parent folders
+root = true
+
+# Default rules for every file in the monorepo
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Markdown keeps trailing spaces because two spaces can mean a line break
+[*.md]
+trim_trailing_whitespace = false
+
+# Makefiles require literal tabs instead of spaces
+[Makefile]
+indent_style = tab
+
+# Windows batch scripts expect CRLF line endings
+[*.{bat,cmd}]
+end_of_line = crlf
