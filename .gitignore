@@ -1,1 +1,68 @@
-node_modules
+# Dependencies (reinstalled via npm ci using the committed package-lock.json)
+node_modules/
+.pnp
+.pnp.js
+
+# Environment variables and secrets: NEVER commit real keys or passwords
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*
+!.env.example
+
+# Private keys and TLS certificates
+*.pem
+*.key
+*.crt
+*.p12
+
+# Build outputs across workspaces
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Prisma local artifacts (keep schema.prisma and migrations/ committed)
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test coverage and Playwright outputs
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Local Docker volume mounts if used outside named volumes
+.data/
+dump.rdb
+
+# Caches and temporary files
+.cache/
+.vite/
+.eslintcache
+tmp/
+temp/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor directories (keeps shared repo settings safe while ignoring personal state)
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
