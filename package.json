@@ -1,0 +1,35 @@
+{
+  "name": "campus-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-first mental wellness platform for first-year college students in India.",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w @campus/api\" \"npm run dev -w @campus/web\"",
+    "dev:api": "npm run dev -w @campus/api",
+    "dev:web": "npm run dev -w @campus/web",
+    "build": "npm run build -w @campus/shared && npm run build -w @campus/api && npm run build -w @campus/web",
+    "typecheck": "npm run build -w @campus/shared && npm run typecheck -w @campus/api && npm run typecheck -w @campus/web",
+    "test": "npm run test -w @campus/api && npm run test -w @campus/web",
+    "test:api": "npm run test -w @campus/api",
+    "test:web": "npm run test -w @campus/web",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "db:generate": "npm run db:generate -w @campus/api",
+    "db:migrate": "npm run db:migrate -w @campus/api",
+    "db:seed": "npm run db:seed -w @campus/api",
+    "audit:deps": "npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
