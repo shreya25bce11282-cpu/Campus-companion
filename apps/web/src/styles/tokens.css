@@ -1,0 +1,224 @@
+/* ==========================================================================
+   Campus Companion Design Tokens
+   Single source of truth for colors, mood scale, typography, spacing,
+   radii, shadows, and motion across Light, Dark, and Calm themes.
+   Rule: Components must ALWAYS reference var(--...) tokens, never hex values.
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  /* Core surfaces */
+  --color-bg: #F6F8F7;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EEF3F1;
+  --color-surface-glass: rgba(255, 255, 255, 0.78);
+  --color-border: #E1E8E5;
+
+  /* Text */
+  --color-text-primary: #1F2933;
+  --color-text-secondary: #52606D;
+
+  /* Primary: calm teal */
+  --color-primary: #2A7F8E;
+  --color-primary-hover: #226A77;
+  --color-primary-soft: #E3F1F3;
+  --color-on-primary: #FFFFFF;
+
+  /* Secondary: sage green (growth, progress, streaks) */
+  --color-secondary: #3F7D63;
+  --color-secondary-hover: #336651;
+  --color-secondary-soft: #E4F0E9;
+  --color-on-secondary: #FFFFFF;
+
+  /* Accent: lavender (AI companion identity, decorative/large UI only, NOT small text) */
+  --color-accent: #7A7FC9;
+  --color-accent-soft: #ECEDF9;
+  --color-accent-text: #4F5499;
+
+  /* Warm sand (journal, empty states) */
+  --color-sand: #F5E6D8;
+  --color-sand-text: #5A4636;
+
+  /* Semantic status */
+  --color-success: #3F8F6B;
+  --color-success-soft: #E4F2EC;
+  --color-info: #3B7DA8;
+  --color-info-soft: #E6F0F7;
+  --color-warning: #B7791F;
+  --color-warning-text: #855613;
+  --color-warning-soft: #FAF1E1;
+
+  /* Emergency / SOS: reserved ONLY for SOS, crisis sheet, and destructive actions */
+  --color-emergency: #B54A3F;
+  --color-emergency-hover: #963B32;
+  --color-emergency-soft: #FBECEA;
+  --color-on-emergency: #FFFFFF;
+
+  /* Mood scale (muted, colorblind-safe; always pair with emoji, icon, and text label) */
+  --color-mood-great: #4FA38F;
+  --color-mood-good: #8CC0A5;
+  --color-mood-okay: #E3C77A;
+  --color-mood-down: #E7A27C;
+  --color-mood-struggling: #C98BA3;
+  --color-on-mood: #1F2933;
+
+  /* Subtle ambient gradient (disabled automatically in Calm Mode) */
+  --bg-gradient: linear-gradient(145deg, #F6F8F7 0%, #E3F1F3 52%, #ECEDF9 100%);
+  --blob-opacity: 0.45;
+
+  /* Soft elevation shadows */
+  --shadow-soft: 0 4px 20px -4px rgba(31, 41, 51, 0.06), 0 1px 4px rgba(31, 41, 51, 0.04);
+  --shadow-card: 0 8px 30px -12px rgba(42, 127, 142, 0.12), 0 2px 8px rgba(31, 41, 51, 0.04);
+  --shadow-sheet: -8px 0 40px -8px rgba(31, 41, 51, 0.16);
+
+  /* Focus ring for keyboard navigation */
+  --focus-ring: 0 0 0 3px rgba(42, 127, 142, 0.35);
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-dyslexia: "Lexend", "Inter", system-ui, sans-serif;
+  --font-active: var(--font-sans);
+  --font-size-base: 1rem;       /* 16px minimum body */
+  --line-height-base: 1.6;
+
+  /* Shape & tap targets */
+  --radius-card: 1rem;          /* 16px */
+  --radius-button: 0.75rem;     /* 12px */
+  --radius-input: 0.75rem;      /* 12px */
+  --radius-pill: 9999px;
+  --tap-target-min: 2.75rem;    /* 44px minimum touch area */
+
+  /* Motion */
+  --motion-duration: 240ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1); /* smooth ease-out */
+}
+
+/* ==========================================================================
+   Dark Theme: deep teal-charcoal (never pure black)
+   Note: brighter accents use dark ink (#101A1C) on top to preserve AA contrast.
+   ========================================================================== */
+[data-theme="dark"] {
+  --color-bg: #101A1C;
+  --color-surface: #172326;
+  --color-surface-muted: #1E2E32;
+  --color-surface-glass: rgba(23, 35, 38, 0.82);
+  --color-border: #2B3D41;
+
+  --color-text-primary: #E6EEEC;
+  --color-text-secondary: #9FB3B8;
+
+  --color-primary: #5BB5C2;
+  --color-primary-hover: #73C4D0;
+  --color-primary-soft: #1B363B;
+  --color-on-primary: #101A1C;
+
+  --color-secondary: #6FBF9A;
+  --color-secondary-hover: #86CCA9;
+  --color-secondary-soft: #1C342B;
+  --color-on-secondary: #101A1C;
+
+  --color-accent: #A3A8E8;
+  --color-accent-soft: #242640;
+  --color-accent-text: #B8BCEF;
+
+  --color-sand: #2F2822;
+  --color-sand-text: #E6D6C5;
+
+  --color-success: #6FBF9A;
+  --color-success-soft: #1A3329;
+  --color-info: #6DB0DC;
+  --color-info-soft: #192E3D;
+  --color-warning: #E0B262;
+  --color-warning-text: #EAC47F;
+  --color-warning-soft: #332917;
+
+  --color-emergency: #E0786C;
+  --color-emergency-hover: #E99186;
+  --color-emergency-soft: #3A201E;
+  --color-on-emergency: #101A1C;
+
+  /* Slightly muted dark-mode mood tokens with readable dark ink */
+  --color-mood-great: #5FB09D;
+  --color-mood-good: #8CC0A5;
+  --color-mood-okay: #DFC57B;
+  --color-mood-down: #E19E7A;
+  --color-mood-struggling: #C88FA6;
+  --color-on-mood: #101A1C;
+
+  --bg-gradient: linear-gradient(145deg, #101A1C 0%, #15262A 55%, #1E2133 100%);
+  --blob-opacity: 0.22;
+
+  --shadow-soft: 0 4px 20px -4px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
+  --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-sheet: -8px 0 40px -8px rgba(0, 0, 0, 0.55);
+  --focus-ring: 0 0 0 3px rgba(91, 181, 194, 0.45);
+}
+
+/* ==========================================================================
+   Calm Mode (low stimulation)
+   We override color tokens (~30% less saturation) instead of putting CSS
+   filter: saturate() on <html>, because a root filter breaks position: fixed
+   overlays like the SOS emergency sheet and dialogs.
+   ========================================================================== */
+[data-calm="true"][data-theme="light"],
+[data-calm="true"]:not([data-theme="dark"]) {
+  --color-bg: #F4F5F5;
+  --color-surface: #FAFBFB;
+  --color-surface-muted: #ECEFEF;
+  --color-surface-glass: #FAFBFB;
+  --color-border: #DDE2E1;
+
+  --color-primary: #3D737D;
+  --color-primary-hover: #336068;
+  --color-primary-soft: #E5ECEE;
+
+  --color-secondary: #4D7463;
+  --color-secondary-hover: #406153;
+  --color-secondary-soft: #E6ECE9;
+
+  --color-accent: #8286B2;
+  --color-accent-soft: #EDEEF5;
+  --color-accent-text: #595D87;
+
+  --color-sand: #EFE6DD;
+  --color-emergency: #A25A53;
+  --color-emergency-hover: #8C4D47;
+  --color-emergency-soft: #F3E9E8;
+
+  --bg-gradient: none;
+  --blob-opacity: 0;
+  --motion-duration: 360ms;
+}
+
+[data-calm="true"][data-theme="dark"] {
+  --color-bg: #13191A;
+  --color-surface: #1A2224;
+  --color-surface-muted: #212C2E;
+  --color-surface-glass: #1A2224;
+  --color-border: #2D383B;
+
+  --color-primary: #6DA4AD;
+  --color-primary-hover: #7EB1B9;
+  --color-primary-soft: #213033;
+
+  --color-secondary: #7AAA94;
+  --color-secondary-hover: #8BB7A2;
+  --color-secondary-soft: #22302A;
+
+  --color-accent: #A5A8C9;
+  --color-accent-soft: #262735;
+  --color-accent-text: #B9BCD6;
+
+  --color-emergency: #C9827A;
+  --color-emergency-hover: #D4938B;
+  --color-emergency-soft: #332524;
+
+  --bg-gradient: none;
+  --blob-opacity: 0;
+  --motion-duration: 360ms;
+}
+
+/* Optional dyslexia-friendly font toggle */
+[data-font="dyslexia"] {
+  --font-active: var(--font-dyslexia);
+}
