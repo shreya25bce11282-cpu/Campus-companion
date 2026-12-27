@@ -1,0 +1,729 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum Role {
+  student
+  peer_mentor
+  counselor
+  moderator
+  admin
+}
+
+enum MoodType {
+  great
+  good
+  okay
+  down
+  struggling
+}
+
+enum Language {
+  en
+  hi
+  bn
+  ta
+  mr
+}
+
+enum CompanionTone {
+  warm
+  practical
+  brief
+  reflective
+}
+
+enum ChatRole {
+  user
+  assistant
+  system
+}
+
+enum AppointmentStatus {
+  scheduled
+  rescheduled
+  completed
+  cancelled
+  no_show
+}
+
+enum ResourceType {
+  article
+  audio
+  video
+  exercise
+}
+
+enum ReportTargetType {
+  peer_message
+  win_post
+  mentor_question
+  mentor_answer
+  user
+}
+
+enum ReportStatus {
+  open
+  reviewing
+  resolved
+  dismissed
+}
+
+enum CrisisFlagStatus {
+  new
+  acknowledged
+  resolved
+}
+
+enum JournalType {
+  freeform
+  gratitude
+  cbt_thought_record
+}
+
+enum HabitType {
+  sleep
+  water
+  exercise
+  call_home
+}
+
+// ============================================================================
+// Identity, Auth, Sessions & Audit
+// ============================================================================
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  role                Role      @default(student)
+  emailVerifiedAt     DateTime?
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+
+  // Optional TOTP 2FA (secret encrypted at rest using master key)
+  totpEnabled         Boolean   @default(false)
+  totpSecretEnc       String?
+
+  // Envelope encryption: each student owns a unique 32-byte data key,
+  // locked (wrapped) by ENCRYPTION_MASTER_KEY from the server environment.
+  wrappedDataKey      String
+  dataKeyVersion      String    @default("v1")
+
+  // Onboarding & anonymous peer identity
+  onboardingComplete  Boolean   @default(false)
+  anonHandle          String    @unique
+  displayName         String?
+  hostel              String?
+  academicYear        Int?
+  branch              String?
+  preferredLanguage   Language  @default(en)
+  interests           String[]  @default([])
+  goals               String[]  @default([])
+
+  // Consent & DPDP Act 2023 privacy preferences
+  consentAcceptedAt   DateTime?
+  consentVersion      String?
+  crisisFlagOptIn     Boolean   @default(false)
+  trustedContactName  String?
+  trustedContactPhone String?
+  trustedContactEmail String?
+  trustedContactOptIn Boolean   @default(false)
+  quietHoursStart     String?
+  quietHoursEnd       String?
+  weeklyReportOptIn   Boolean   @default(true)
+
+  // Gentle non-guilt progress
+  xp                  Int       @default(0)
+  badges              String[]  @default([])
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  sessions            Session[]
+  verificationTokens  VerificationToken[]
+  pushSubscriptions   PushSubscription[]
+  moodEntries         MoodEntry[]
+  journalEntries      JournalEntry[]
+  chatSessions        ChatSession[]
+  chatMessages        ChatMessage[]
+  peerMessages        PeerMessage[]
+  peerReactions       PeerReaction[]
+  buddyMatchesA       BuddyMatch[]           @relation("BuddyUserA")
+  buddyMatchesB       BuddyMatch[]           @relation("BuddyUserB")
+  challengeJoins      ChallengeParticipant[]
+  blocksInitiated     UserBlock[]            @relation("Blocker")
+  blocksReceived      UserBlock[]            @relation("Blocked")
+  reportsFiled        Report[]               @relation("Reporter")
+  counselorProfile    CounselorProfile?
+  studentAppointments Appointment[]          @relation("StudentAppointments")
+  resourceProgress    ResourceProgress[]
+  studyExams          StudyExam[]
+  pomodoroSessions    PomodoroSession[]
+  habitLogs           HabitLog[]
+  futureLetters       FutureLetter[]
+  winPosts            WinPost[]
+  mentorQuestions     MentorQuestion[]
+  mentorAnswers       MentorAnswer[]
+  eventRsvps          EventRsvp[]
+  weeklyReports       WeeklyReport[]
+  auditLogs           AuditLog[]             @relation("AuditActor")
+
+  @@index([role])
+  @@index([createdAt])
+  @@index([hostel, academicYear])
+}
+
+model Session {
+  id                  String    @id @default(uuid())
+  userId              String
+  // All rotated refresh tokens from a single login share one familyId.
+  // If an already-used token is replayed, the entire family is revoked.
+  familyId            String
+  refreshTokenHash    String    @unique
+  userAgent           String?
+  ipAddress           String?
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedByTokenHash String?
+  createdAt           DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String    // "email_verify" | "password_reset"
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, expiresAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actorRole  String?
+  action     String
+  targetType String?
+  targetId   String?
+  // Metadata must never store passwords, tokens, or plaintext journals/chats
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+}
+
+// ============================================================================
+// Mood Tracking & Encrypted Journal
+// ============================================================================
+
+model MoodEntry {
+  id          String   @id @default(uuid())
+  userId      String
+  mood        MoodType
+  intensity   Int      // 1 to 5
+  tags        String[] @default([])
+  // Encrypted with the owner's per-user DEK (AES-256-GCM)
+  noteEnc     String?
+  checkInDate DateTime
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, checkInDate])
+  @@index([checkInDate, mood])
+}
+
+model JournalEntry {
+  id         String      @id @default(uuid())
+  userId     String
+  type       JournalType @default(freeform)
+  titleEnc   String?
+  // Encrypted JSON/text payload containing freeform text, gratitude items, or CBT columns
+  contentEnc String
+  mood       MoodType?
+  tags       String[]    @default([])
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, type])
+}
+
+// ============================================================================
+// AI Companion & Opt-In Anonymous Crisis Flags
+// ============================================================================
+
+model ChatSession {
+  id                   String        @id @default(uuid())
+  userId               String
+  titleEnc             String?
+  tone                 CompanionTone @default(warm)
+  promptVersion        String        @default("companion-v1")
+  handedOffToCounselor Boolean       @default(false)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id               String   @id @default(uuid())
+  sessionId        String
+  userId           String
+  role             ChatRole
+  contentEnc       String
+  crisisTriggered  Boolean  @default(false)
+  crisisCategories String[] @default([])
+  createdAt        DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model CrisisFlag {
+  id             String           @id @default(uuid())
+  // Intentionally no userId FK so opted-in crisis alerts stay anonymous to counselors
+  anonymousRef   String           @unique
+  categories     String[]
+  source         String           // "chat" | "sos_sheet"
+  status         CrisisFlagStatus @default(new)
+  handledById    String?
+  resolutionNote String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ============================================================================
+// Peer Support, Buddy Matching, Challenges & Moderation
+// ============================================================================
+
+model PeerCircle {
+  id          String        @id @default(uuid())
+  slug        String        @unique
+  name        String
+  description String
+  topic       String
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+
+  messages PeerMessage[]
+}
+
+model PeerMessage {
+  id          String         @id @default(uuid())
+  circleId    String
+  authorId    String
+  content     String
+  isHidden    Boolean        @default(false)
+  reportCount Int            @default(0)
+  createdAt   DateTime       @default(now())
+
+  circle    PeerCircle     @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions PeerReaction[]
+
+  @@index([circleId, isHidden, createdAt])
+  @@index([authorId])
+}
+
+model PeerReaction {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message PeerMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+}
+
+model BuddyMatch {
+  id              String   @id @default(uuid())
+  userAId         String
+  userBId         String
+  sharedInterests String[] @default([])
+  status          String   @default("suggested") // "suggested" | "accepted" | "declined"
+  createdAt       DateTime @default(now())
+
+  userA User @relation("BuddyUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("BuddyUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model CommunityChallenge {
+  id           String                 @id @default(uuid())
+  title        String
+  description  String
+  durationDays Int
+  isActive     Boolean                @default(true)
+  createdAt    DateTime               @default(now())
+
+  participants ChallengeParticipant[]
+}
+
+model ChallengeParticipant {
+  id            String    @id @default(uuid())
+  challengeId   String
+  userId        String
+  progressDays  Int       @default(0)
+  lastCheckInAt DateTime?
+  joinedAt      DateTime  @default(now())
+
+  challenge CommunityChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@index([userId])
+}
+
+model UserBlock {
+  id        String   @id @default(uuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+}
+
+model Report {
+  id           String           @id @default(uuid())
+  reporterId   String
+  targetType   ReportTargetType
+  targetId     String
+  reason       String
+  details      String?
+  status       ReportStatus     @default(open)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  // Prevents one user from repeatedly reporting the same post to trigger auto-hide
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+// ============================================================================
+// Counseling Hub
+// ============================================================================
+
+model CounselorProfile {
+  id                  String                  @id @default(uuid())
+  userId              String                  @unique
+  title               String
+  bio                 String
+  languages           Language[]              @default([en])
+  specialties         String[]                @default([])
+  officeLocation      String?
+  isVerified          Boolean                 @default(false)
+  isAcceptingBookings Boolean                 @default(true)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availability CounselorAvailability[]
+  appointments Appointment[]
+  feedback     CounselingFeedback[]
+}
+
+model CounselorAvailability {
+  id          String  @id @default(uuid())
+  counselorId String
+  dayOfWeek   Int     // 0 (Sun) to 6 (Sat)
+  startTime   String  // "10:00" (24h HH:mm)
+  endTime     String  // "17:00"
+  slotMinutes Int     @default(45)
+  isActive    Boolean @default(true)
+
+  counselor CounselorProfile @relation(fields: [counselorId], references: [id], onDelete: Cascade)
+
+  @@index([counselorId, dayOfWeek])
+}
+
+model Appointment {
+  id               String            @id @default(uuid())
+  studentId        String
+  counselorId      String
+  startAt          DateTime
+  endAt            DateTime
+  status           AppointmentStatus @default(scheduled)
+  mode             String            // "in_person" | "video" | "phone"
+  // Student note and reflection are encrypted with the student's DEK
+  studentNoteEnc   String?
+  reflectionEnc    String?
+  // Counselor private note is encrypted with THAT counselor's DEK
+  counselorNoteEnc String?
+  reminderSentAt   DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  student   User             @relation("StudentAppointments", fields: [studentId], references: [id], onDelete: Cascade)
+  counselor CounselorProfile @relation(fields: [counselorId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, startAt])
+  @@index([counselorId, startAt, status])
+}
+
+model CounselingFeedback {
+  id          String   @id @default(uuid())
+  // Intentionally no studentId so post-session feedback stays anonymous
+  counselorId String
+  rating      Int      // 1 to 5
+  comment     String?
+  createdAt   DateTime @default(now())
+
+  counselor CounselorProfile @relation(fields: [counselorId], references: [id], onDelete: Cascade)
+
+  @@index([counselorId, createdAt])
+}
+
+// ============================================================================
+// Resource Library
+// ============================================================================
+
+model Resource {
+  id                  String             @id @default(uuid())
+  slug                String             @unique
+  title               String
+  summary             String
+  body                String
+  type                ResourceType
+  mediaUrl            String?
+  durationMinutes     Int?
+  tags                String[]           @default([])
+  recommendedForMoods MoodType[]         @default([])
+  language            Language           @default(en)
+  isPublished         Boolean            @default(true)
+  createdById         String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  progress ResourceProgress[]
+
+  @@index([isPublished, type])
+  @@index([language])
+}
+
+model ResourceProgress {
+  id              String    @id @default(uuid())
+  userId          String
+  resourceId      String
+  bookmarked      Boolean   @default(false)
+  progressPercent Int       @default(0)
+  completedAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@index([userId, bookmarked])
+}
+
+// ============================================================================
+// Study Wellness, Habits, Letters, Wins, Q&A, Events & Weekly Reports
+// ============================================================================
+
+model StudyExam {
+  id          String   @id @default(uuid())
+  userId      String
+  subject     String
+  examDate    DateTime
+  stressLevel Int      @default(3) // 1 to 5
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, examDate])
+}
+
+model PomodoroSession {
+  id              String    @id @default(uuid())
+  userId          String
+  durationMinutes Int
+  moodBefore      MoodType?
+  moodAfter       MoodType?
+  completedAt     DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, completedAt])
+}
+
+model HabitLog {
+  id        String    @id @default(uuid())
+  userId    String
+  habit     HabitType
+  value     Float
+  logDate   DateTime
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, habit, logDate])
+  @@index([userId, logDate])
+}
+
+model FutureLetter {
+  id          String    @id @default(uuid())
+  userId      String
+  titleEnc    String?
+  contentEnc  String
+  deliverAt   DateTime
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, deliverAt])
+  @@index([deliveredAt, deliverAt])
+}
+
+model WinPost {
+  id          String   @id @default(uuid())
+  authorId    String
+  content     String
+  cheers      Int      @default(0)
+  isHidden    Boolean  @default(false)
+  reportCount Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([isHidden, createdAt])
+}
+
+model MentorQuestion {
+  id          String         @id @default(uuid())
+  authorId    String
+  topic       String
+  question    String
+  isHidden    Boolean        @default(false)
+  reportCount Int            @default(0)
+  createdAt   DateTime       @default(now())
+
+  author  User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  answers MentorAnswer[]
+
+  @@index([isHidden, createdAt])
+}
+
+model MentorAnswer {
+  id          String   @id @default(uuid())
+  questionId  String
+  mentorId    String
+  answer      String
+  isHidden    Boolean  @default(false)
+  reportCount Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  question MentorQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  mentor   User           @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, isHidden, createdAt])
+}
+
+model CampusEvent {
+  id          String      @id @default(uuid())
+  title       String
+  description String
+  location    String
+  startAt     DateTime
+  endAt       DateTime
+  capacity    Int
+  tags        String[]    @default([])
+  createdById String?
+  createdAt   DateTime    @default(now())
+
+  rsvps EventRsvp[]
+
+  @@index([startAt])
+}
+
+model EventRsvp {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  event CampusEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model WeeklyReport {
+  id          String    @id @default(uuid())
+  userId      String
+  weekStart   DateTime
+  summaryJson Json
+  emailedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@index([userId, createdAt])
+}
