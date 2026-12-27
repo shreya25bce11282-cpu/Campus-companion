@@ -1,0 +1,71 @@
+/* ==========================================================================
+   Tailwind CSS v4 Theme Mapping
+   "@theme inline" tells Tailwind to reference our live CSS variables directly
+   so switching between Light, Dark, and Calm modes updates every utility
+   class instantly with zero page reload.
+   ========================================================================== */
+
+@theme inline {
+  /* Core colors */
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-surface-glass: var(--color-surface-glass);
+  --color-border: var(--color-border);
+
+  /* Text colors */
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+
+  /* Brand & semantic colors */
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-on-primary: var(--color-on-primary);
+
+  --color-secondary: var(--color-secondary);
+  --color-secondary-hover: var(--color-secondary-hover);
+  --color-secondary-soft: var(--color-secondary-soft);
+  --color-on-secondary: var(--color-on-secondary);
+
+  --color-accent: var(--color-accent);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-accent-text: var(--color-accent-text);
+
+  --color-sand: var(--color-sand);
+  --color-sand-text: var(--color-sand-text);
+
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-text: var(--color-warning-text);
+  --color-warning-soft: var(--color-warning-soft);
+
+  --color-emergency: var(--color-emergency);
+  --color-emergency-hover: var(--color-emergency-hover);
+  --color-emergency-soft: var(--color-emergency-soft);
+  --color-on-emergency: var(--color-on-emergency);
+
+  /* Mood scale */
+  --color-mood-great: var(--color-mood-great);
+  --color-mood-good: var(--color-mood-good);
+  --color-mood-okay: var(--color-mood-okay);
+  --color-mood-down: var(--color-mood-down);
+  --color-mood-struggling: var(--color-mood-struggling);
+  --color-on-mood: var(--color-on-mood);
+
+  /* Typography */
+  --font-sans: var(--font-active);
+
+  /* Radii */
+  --radius-card: var(--radius-card);
+  --radius-button: var(--radius-button);
+  --radius-input: var(--radius-input);
+
+  /* Elevation shadows */
+  --shadow-soft: var(--shadow-soft);
+  --shadow-card: var(--shadow-card);
+  --shadow-sheet: var(--shadow-sheet);
+}
