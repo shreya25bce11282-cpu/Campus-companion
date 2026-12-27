@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./theme.css";
+
+@layer base {
+  html {
+    font-size: 16px;
+    font-family: var(--font-active);
+    line-height: var(--line-height-base);
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--color-bg);
+    background-image: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--color-text-primary);
+    font-family: var(--font-active);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
+    transition:
+      background-color var(--motion-duration) var(--motion-ease),
+      color var(--motion-duration) var(--motion-ease);
+  }
+
+  /* Calm mode drops background gradients and limits transitions to gentle fades */
+  [data-calm="true"] body {
+    background-image: none;
+    background-attachment: scroll;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+
+  /* Clear, consistent focus outline for keyboard and screen-reader users */
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
+  }
+
+  /* Ensure interactive controls stay easy to tap on phones */
+  .tap-target {
+    min-height: var(--tap-target-min);
+    min-width: var(--tap-target-min);
+  }
+}
+
+/* Soft translucent card style (turns solid in calm mode) */
+.glass-card {
+  background-color: var(--color-surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+[data-calm="true"] .glass-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: var(--color-surface);
+}
+
+/* Skip link shown only when a keyboard user presses Tab */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-button);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+/* Gentle fade utility for calm-mode-safe reveals */
+@keyframes soft-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-soft-fade {
+  animation: soft-fade-in var(--motion-duration) var(--motion-ease) both;
+}
+
+/* Subtle organic blob animation (disabled in calm mode and reduced motion) */
+@keyframes gentle-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -16px, 0) scale(1.04);
+  }
+}
+
+.organic-blob {
+  opacity: var(--blob-opacity);
+  animation: gentle-drift 22s ease-in-out infinite;
+  pointer-events: none;
+}
+
+[data-calm="true"] .organic-blob {
+  display: none;
+}
+
+/* Respect OS-level reduced motion preference everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .organic-blob {
+    animation: none !important;
+  }
+}
+
+/* Clean print / PDF export layout (supports all 5 Indian scripts natively) */
+@media print {
+  html,
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #1F2933 !important;
+  }
+
+  .no-print,
+  nav,
+  aside,
+  header {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .glass-card {
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #E1E8E5 !important;
+    break-inside: avoid;
+  }
+}
+
+.print-only {
+  display: none;
+}
