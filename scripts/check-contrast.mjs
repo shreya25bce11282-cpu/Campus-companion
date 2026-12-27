@@ -10,8 +10,8 @@ function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
-// Extract --var: #HEX pairs from a matching CSS block selector substring
-function parseBlock(css, selectorSnippet) {
+// Extract --var: #HEX pairs from blocks matching includeSnippet and excluding excludeSnippet
+function parseBlock(css, includeSnippet, excludeSnippet = null) {
   const vars = {};
   const blocks = css.split("}");
   for (const rawBlock of blocks) {
@@ -19,7 +19,8 @@ function parseBlock(css, selectorSnippet) {
     if (openIdx === -1) continue;
     const selector = rawBlock.slice(0, openIdx).trim();
     const body = rawBlock.slice(openIdx + 1);
-    if (!selector.includes(selectorSnippet)) continue;
+    if (!selector.includes(includeSnippet)) continue;
+    if (excludeSnippet && selector.includes(excludeSnippet)) continue;
     const regex = /(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g;
     let match;
     while ((match = regex.exec(body)) !== null) {
@@ -51,8 +52,11 @@ function contrastRatio(hexA, hexB) {
 
 const css = stripComments(fs.readFileSync(tokensPath, "utf8"));
 
-const lightBase = parseBlock(css, '[data-theme="light"]');
-const darkBase = { ...lightBase, ...parseBlock(css, '[data-theme="dark"]') };
+const lightBase = parseBlock(css, '[data-theme="light"]', '[data-calm="true"]');
+const darkBase = {
+  ...lightBase,
+  ...parseBlock(css, '[data-theme="dark"]', '[data-calm="true"]')
+};
 const calmLight = {
   ...lightBase,
   ...parseBlock(css, '[data-calm="true"][data-theme="light"]')
