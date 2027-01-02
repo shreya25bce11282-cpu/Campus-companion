@@ -1,0 +1,30 @@
+{
+  "name": "Campus Companion",
+  "short_name": "CampusCalm",
+  "description": "A calm, private mental wellness platform for first-year college students in India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F8F7",
+  "theme_color": "#2A7F8E",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Emergency Support (SOS)",
+      "short_name": "SOS Help",
+      "url": "/emergency"
+    },
+    {
+      "name": "Guided Breathing",
+      "short_name": "Breathe",
+      "url": "/tools/guided"
+    }
+  ]
+}
